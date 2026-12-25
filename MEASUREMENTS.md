@@ -1,27 +1,20 @@
-# Processing measurement
+# End-to-end measurement
 
-## Local run
+On Windows (AMD64) with Docker Compose, 4,320 records
+took **1.6112 seconds**, or **2,681.19 events/s**.
+This is one fresh run using seed 42, 720 ticks, six sensors and SPEED=0. It includes
+4,168 accepted readings, 108 expired events and
+44 malformed messages across 180 nonempty sensor windows.
+The independent Pandas calculation matched every window and both rejection sets.
+A full second replay left all five data tables identical.
+The forced restart after SQL commit matched the clean run.
 
-The median of five runs was **0.040397 seconds for 4,320 messages**, about
-**106,939 messages/s** for the Python and in-memory SQLite path. The individual
-times in seconds were 0.042037, 0.040397, 0.040312, 0.041664 and 0.038513.
-All five runs matched the independent Pandas calculation.
-
-Run `python bench_local.py` to repeat this test. It starts with a fresh database
-for every trial, reads the saved replay, validates each message, applies the
-window rules and writes the tables in batches of up to 250. File generation,
-schema creation and Pandas checks are outside the timed section.
-
-## Full pipeline
-
-The local run excludes Kafka, network traffic, PostgreSQL disk writes and
-synchronous offset commits. It does not measure end-to-end throughput.
-A Docker run is still required for that figure.
-
-Use `python check.py --record` from the project folder with Docker running.
-On success it replaces this file with the measured rate and verification
-results. The unpaced producer times the first replay through the final
-group commit. The duplicate replay and restart run are separate checks.
-The main limits to investigate are the SQL transaction per batch, synchronous
-offset commits and the final partly filled batch. The observer checks offsets
-every 100 ms, which can noticeably affect a short test.
+Run "python check.py --record" from the project root to repeat the experiment.
+The timer in stream/producer.py starts before reading the first replay row and
+ends when the consumer group's committed offsets cover the last delivered record
+in every used partition. Startup, file generation and the independent Pandas check
+are excluded. The producer has no intentional delay in this run. Batch collection
+(up to 250 messages or 250 ms), one serialized database transaction per batch,
+synchronous offset commits and polling for completion every 100 ms all affect the
+result. A larger run reduces the relative effect of the last partially filled batch.
+This is a measured rate for this workload, not a sustained capacity estimate.
