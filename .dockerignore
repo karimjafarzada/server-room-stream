@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!stream/
+!stream/*.py
+!sql/
+!sql/*.sql
+!tests/
+!tests/*.py
+!pyproject.toml
